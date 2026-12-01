@@ -1,0 +1,23 @@
+[Unit]
+Description=API del hotel Bruma del Pacifico (Go + Gin)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=hotelapi
+Group=hotelapi
+WorkingDirectory=/opt/hotel-api
+EnvironmentFile=/etc/hotel-api/hotel-api.env
+ExecStart=/opt/hotel-api/hotel-api
+Restart=on-failure
+RestartSec=3
+
+# Endurecimiento: la API no puede escribir en el sistema ni leer /home
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
