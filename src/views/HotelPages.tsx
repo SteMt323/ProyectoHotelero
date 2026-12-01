@@ -120,7 +120,7 @@ export function Booking({ content }: { content: Content }) {
 export function Contact({ hotel }: { hotel: Hotel }) {
   return (
     <>
-      <PageIntro title="Contacto" description="Consulta la ubicación y los horarios del hotel o prueba el formulario de contacto." />
+      <PageIntro title="Contacto" description="Consulta la ubicación y los horarios del hotel o escríbenos y te responderemos pronto." />
       <div className="wrap form-layout contact-layout">
         <ContactForm />
         <aside className="form-aside contact-info">

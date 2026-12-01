@@ -32,6 +32,15 @@ Edita `public/contenido.json` durante el desarrollo. En la distribución, puedes
 
 Una nueva ficha de habitación requiere una entrada HTML para su ruta y una nueva compilación. Las tarifas se expresan en USD. Las fotografías se generaron para este establecimiento ficticio.
 
-## Simulaciones
+## API
 
-Las reservas validan campos obligatorios, fechas, cantidad de huéspedes y capacidad. El formulario de contacto valida los datos antes de mostrar la confirmación. Los campos personales se procesan en memoria durante la interacción. La confirmación de reserva muestra únicamente la habitación, fechas y número de huéspedes. El contenido se carga desde un JSON estático del mismo sitio.
+El sitio se comunica con la API del hotel (`hotel-api`, Go + Gin + PostgreSQL). `src/api.ts` reúne las llamadas:
+
+- `GET /api/contenido` carga el hotel, las habitaciones, los servicios y las promociones. Si la API no responde en 5 segundos, el sitio usa `contenido.json` como copia de respaldo.
+- `GET /api/disponibilidad` indica en el formulario de reserva qué habitaciones están libres para las fechas y huéspedes elegidos, y el precio de la estancia.
+- `POST /api/reservas` crea la reserva y muestra el código, las fechas y el total con descuentos.
+- `POST /api/contacto` guarda el mensaje del formulario de contacto.
+
+Los errores de validación de la API se muestran debajo de cada campo y los demás (fechas ocupadas, sin conexión) al inicio del formulario.
+
+La dirección de la API se define al compilar con `VITE_API_URL` (ver `.env.example`); sin valor usa `http://localhost:8080`. Para desarrollar, arranca la API con `go run .` y luego `npm run dev`. La API debe permitir el origen del sitio en `CORS_ORIGINS` (por defecto `http://localhost:5173`, `http://localhost:4173` y GitHub Pages). Para el sitio publicado, define `VITE_API_URL` con la dirección pública de la API en el paso de compilación de `.github/workflows/pages.yml`.

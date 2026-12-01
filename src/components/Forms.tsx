@@ -1,7 +1,9 @@
 import { ArrowRight, CalendarDays, Check, UsersRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { bookingPath, path } from '../content'
+import { ApiError, checkAvailability, createReservation, sendContact } from '../api'
+import type { Availability, Reservation } from '../api'
+import { bookingPath, path, priceLabel } from '../content'
 import type { Offer, Room } from '../content'
 import { displayDate, hotelToday, nextDay, validDate } from '../dates'
 
@@ -84,36 +86,61 @@ export function QuickBooking({ maxGuests }: { maxGuests: number }) {
   )
 }
 
-type BookingSummary = { room: string; arrival: string; departure: string; guests: number }
+function FormError({ message }: { message: string }) {
+  return message ? <p className="form-error" role="alert">{message}</p> : null
+}
+
+function requestErrors(error: unknown) {
+  if (error instanceof ApiError) return { message: error.message, fields: error.fields }
+  return { message: 'Ocurrió un error. Inténtalo de nuevo.', fields: {} }
+}
+
+function guestLabel(count: number) {
+  return count + ' ' + (count === 1 ? 'huésped' : 'huéspedes')
+}
 
 export function BookingForm({ rooms, offers }: { rooms: Room[]; offers: Offer[] }) {
   const query = new URLSearchParams(window.location.search)
-  const startingRoom = rooms.find((room) => room.id === query.get('habitacion'))?.id ?? ''
-  const [roomId, setRoomId] = useState(startingRoom)
-  const offer = offers.find((item) => item.id === query.get('promocion') && item.roomId === roomId)
   const today = hotelToday()
+  const maxGuests = Math.max(...rooms.map((room) => room.guests))
   const rawArrival = query.get('entrada') ?? ''
   const rawDeparture = query.get('salida') ?? ''
-  const [arrival, setArrival] = useState(validDate(rawArrival) ? rawArrival : '')
-  const [errors, setErrors] = useState<Errors>({})
-  const [summary, setSummary] = useState<BookingSummary | null>(null)
-  const [isNewRequest, setIsNewRequest] = useState(false)
-  const formTitle = useRef<HTMLHeadingElement>(null)
-  const maxGuests = Math.max(...rooms.map((room) => room.guests))
   const rawGuests = Number(query.get('huespedes'))
-  const initialGuests = Number.isInteger(rawGuests) && rawGuests > 0 && rawGuests <= maxGuests ? rawGuests : 2
+  const [roomId, setRoomId] = useState(rooms.find((room) => room.id === query.get('habitacion'))?.id ?? '')
+  const [arrival, setArrival] = useState(validDate(rawArrival) ? rawArrival : '')
+  const [departure, setDeparture] = useState(validDate(rawDeparture) ? rawDeparture : '')
+  const [guests, setGuests] = useState(Number.isInteger(rawGuests) && rawGuests > 0 && rawGuests <= maxGuests ? rawGuests : Math.min(2, maxGuests))
+  const [errors, setErrors] = useState<Errors>({})
+  const [formError, setFormError] = useState('')
+  const [sending, setSending] = useState(false)
+  const [reservation, setReservation] = useState<Reservation | null>(null)
+  const [availability, setAvailability] = useState<Availability | null>(null)
+  const formTitle = useRef<HTMLHeadingElement>(null)
+  const offer = offers.find((item) => item.id === query.get('promocion') && item.roomId === roomId)
+  const validStay = validDate(arrival) && validDate(departure) && arrival >= today && departure > arrival
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    setAvailability(null)
+    if (!validStay) return
+    const controller = new AbortController()
+    checkAvailability(arrival, departure, guests, controller.signal)
+      .then(setAvailability)
+      .catch(() => { /* Sin disponibilidad previa: la API valida al enviar. */ })
+    return () => controller.abort()
+  }, [arrival, departure, guests, validStay])
+
+  const free = availability ? new Map(availability.habitaciones.map((item) => [item.id, item])) : null
+  const selectedQuote = free?.get(roomId)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (sending) return
     const form = event.currentTarget
     const values = formValues(form)
-    const entry = values.entrada ?? ''
-    const exit = values.salida ?? ''
     const room = rooms.find((item) => item.id === values.habitacion)
-    const guests = Number(values.huespedes)
     const nextErrors: Errors = {}
-    if (!validDate(entry) || entry < hotelToday()) nextErrors.entrada = 'Elige una fecha de entrada a partir de hoy.'
-    if (!validDate(exit) || exit <= entry) nextErrors.salida = 'Elige una fecha de salida posterior a la entrada.'
+    if (!validDate(arrival) || arrival < today) nextErrors.entrada = 'Elige una fecha de entrada a partir de hoy.'
+    if (!validDate(departure) || departure <= arrival) nextErrors.salida = 'Elige una fecha de salida posterior a la entrada.'
     if (!Number.isInteger(guests) || guests < 1 || guests > maxGuests) nextErrors.huespedes = 'Indica cuántas personas se alojarán.'
     if (!room) nextErrors.habitacion = 'Selecciona una habitación.'
     else if (guests > room.guests) nextErrors.habitacion = 'Esta habitación admite hasta ' + room.guests + ' huéspedes. Elige otra o ajusta el número.'
@@ -125,55 +152,86 @@ export function BookingForm({ rooms, offers }: { rooms: Room[]; offers: Offer[] 
     }
 
     setErrors(nextErrors)
+    setFormError('')
     if (!room || Object.keys(nextErrors).length) {
       showErrors(form, nextErrors)
       return
     }
 
-    form.reset()
-    setSummary({ room: room.name, arrival: entry, departure: exit, guests })
+    setSending(true)
+    try {
+      const result = await createReservation({
+        habitacion: room.id, entrada: arrival, salida: departure, huespedes: guests,
+        nombre: values.nombre ?? '', correo: values.correo ?? '', telefono: phone,
+        solicitudes: values.solicitudes ?? '', ...(offer ? { oferta: offer.id } : {}),
+      })
+      form.reset()
+      setReservation(result)
+    } catch (error) {
+      const { message, fields } = requestErrors(error)
+      setErrors(fields)
+      setFormError(message)
+      showErrors(form, fields)
+    } finally {
+      setSending(false)
+    }
   }
 
   function startAgain() {
-    setSummary(null)
+    setReservation(null)
     setArrival('')
+    setDeparture('')
     setRoomId('')
-    setIsNewRequest(true)
+    setGuests(Math.min(2, maxGuests))
     requestAnimationFrame(() => formTitle.current?.focus())
   }
 
-  if (summary) return (
-    <Success title="Simulación completada" again="Crear otra solicitud" onReset={startAgain}>
-      <p>{summary.room} · {summary.guests} {summary.guests === 1 ? 'huésped' : 'huéspedes'}</p>
-      <p>Del {displayDate(summary.arrival)} al {displayDate(summary.departure)}.</p>
-      <p className="form-hint">Esta confirmación es una demostración. No se realizó una reserva.</p>
+  if (reservation) return (
+    <Success title="Reserva confirmada" again="Hacer otra reserva" onReset={startAgain}>
+      <p className="booking-code">Código <strong>{reservation.codigo}</strong></p>
+      <p>{reservation.habitacionNombre} · {guestLabel(reservation.huespedes)}</p>
+      <p>Del {displayDate(reservation.entrada)} al {displayDate(reservation.salida)} · {reservation.noches} {reservation.noches === 1 ? 'noche' : 'noches'}.</p>
+      <dl className="booking-total">
+        {reservation.descuento > 0 && <>
+          <div><dt>Subtotal</dt><dd>{priceLabel(reservation.subtotal)}</dd></div>
+          <div><dt>Descuento</dt><dd>−{priceLabel(reservation.descuento)}</dd></div>
+        </>}
+        <div><dt>Total</dt><dd>{priceLabel(reservation.total)}</dd></div>
+      </dl>
+      <p className="form-hint">Guarda tu código. Para consultar o cancelar la reserva te pediremos también tu correo, {reservation.correo}.</p>
     </Success>
   )
 
   return (
-    <form className="hotel-form" noValidate onSubmit={submit}>
+    <form className="hotel-form" noValidate onSubmit={submit} aria-busy={sending}>
       <h2 tabIndex={-1} ref={formTitle}>Datos de tu estancia</h2>
       <p className="form-hint">Los campos son obligatorios salvo donde se indique.</p>
       {offer && <p className="offer-selection">Promoción seleccionada · <strong>{offer.name}</strong></p>}
+      <FormError message={formError} />
       <div className="form-grid">
         <Field name="entrada" label="Entrada" error={errors.entrada}>
           <input id="entrada" name="entrada" type="date" min={today} value={arrival} required {...errorProps('entrada', errors)} onChange={(event) => setArrival(event.target.value)} />
         </Field>
         <Field name="salida" label="Salida" error={errors.salida}>
-          <input id="salida" name="salida" type="date" min={nextDay(validDate(arrival) ? arrival : today)} defaultValue={!isNewRequest && validDate(rawDeparture) ? rawDeparture : ''} required {...errorProps('salida', errors)} />
+          <input id="salida" name="salida" type="date" min={nextDay(validDate(arrival) ? arrival : today)} value={departure} required {...errorProps('salida', errors)} onChange={(event) => setDeparture(event.target.value)} />
         </Field>
         <Field name="huespedes" label="Huéspedes" error={errors.huespedes}>
-          <select id="huespedes" name="huespedes" defaultValue={Math.min(isNewRequest ? 2 : initialGuests, maxGuests)} required {...errorProps('huespedes', errors)}>
+          <select id="huespedes" name="huespedes" value={guests} required {...errorProps('huespedes', errors)} onChange={(event) => setGuests(Number(event.target.value))}>
             {Array.from({ length: maxGuests }, (_, index) => index + 1).map((count) =>
-              <option key={count} value={count}>{count} {count === 1 ? 'huésped' : 'huéspedes'}</option>)}
+              <option key={count} value={count}>{guestLabel(count)}</option>)}
           </select>
         </Field>
         <Field name="habitacion" label="Habitación" error={errors.habitacion}>
           <select id="habitacion" name="habitacion" value={roomId} onChange={(event) => setRoomId(event.target.value)} required {...errorProps('habitacion', errors)}>
             <option value="">Selecciona una habitación</option>
-            {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
+            {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}{free && !free.has(room.id) ? ' · no disponible' : ''}</option>)}
           </select>
         </Field>
+        {free && roomId && <p className="full-row stay-quote" aria-live="polite">
+          {selectedQuote
+            ? <>{selectedQuote.noches} {selectedQuote.noches === 1 ? 'noche' : 'noches'} · <strong>{priceLabel(selectedQuote.total)}</strong>{offer && ' antes del descuento de la promoción'}</>
+            : 'Esta habitación no está disponible para esas fechas y huéspedes.'}
+        </p>}
         <Field name="nombre" label="Nombre completo" error={errors.nombre}>
           <input id="nombre" name="nombre" autoComplete="name" maxLength={120} required {...errorProps('nombre', errors)} />
         </Field>
@@ -184,23 +242,28 @@ export function BookingForm({ rooms, offers }: { rooms: Room[]; offers: Offer[] 
           <input id="telefono" name="telefono" type="tel" autoComplete="tel" maxLength={30} required {...errorProps('telefono', errors)} />
         </Field>
         <div className="full-row">
-          <Field name="solicitudes" label="Solicitudes adicionales" optional>
-            <textarea id="solicitudes" name="solicitudes" rows={4} maxLength={1000} />
+          <Field name="solicitudes" label="Solicitudes adicionales" optional error={errors.solicitudes}>
+            <textarea id="solicitudes" name="solicitudes" rows={4} maxLength={1000} {...errorProps('solicitudes', errors)} />
           </Field>
         </div>
       </div>
-      <button className="button primary form-submit" type="submit">Simular reserva <ArrowRight size={18} aria-hidden="true" /></button>
+      <button className="button primary form-submit" type="submit" disabled={sending}>
+        {sending ? 'Enviando reserva…' : 'Confirmar reserva'} <ArrowRight size={18} aria-hidden="true" />
+      </button>
     </form>
   )
 }
 
 export function ContactForm() {
-  const [sent, setSent] = useState(false)
+  const [reply, setReply] = useState('')
   const [errors, setErrors] = useState<Errors>({})
+  const [formError, setFormError] = useState('')
+  const [sending, setSending] = useState(false)
   const formTitle = useRef<HTMLHeadingElement>(null)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (sending) return
     const form = event.currentTarget
     const values = formValues(form)
     const nextErrors: Errors = {}
@@ -208,27 +271,40 @@ export function ContactForm() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.correo ?? '')) nextErrors.correo = 'Escribe un correo válido, como nombre@ejemplo.com.'
     if (!values.mensaje) nextErrors.mensaje = 'Escribe el mensaje que quieres consultar.'
     setErrors(nextErrors)
+    setFormError('')
     if (Object.keys(nextErrors).length) {
       showErrors(form, nextErrors)
       return
     }
-    form.reset()
-    setSent(true)
+    setSending(true)
+    try {
+      const result = await sendContact({ nombre: values.nombre ?? '', correo: values.correo ?? '', mensaje: values.mensaje ?? '' })
+      form.reset()
+      setReply(result.mensaje || '¡Gracias! Te responderemos pronto.')
+    } catch (error) {
+      const { message, fields } = requestErrors(error)
+      setErrors(fields)
+      setFormError(message)
+      showErrors(form, fields)
+    } finally {
+      setSending(false)
+    }
   }
 
-  if (sent) return (
-    <Success title="Envío simulado" again="Escribir otro mensaje" onReset={() => {
-      setSent(false)
+  if (reply) return (
+    <Success title="Mensaje enviado" again="Escribir otro mensaje" onReset={() => {
+      setReply('')
       requestAnimationFrame(() => formTitle.current?.focus())
     }}>
-      <p>El formulario se completó correctamente. El mensaje no se envió.</p>
+      <p>{reply}</p>
     </Success>
   )
 
   return (
-    <form className="hotel-form" noValidate onSubmit={submit}>
+    <form className="hotel-form" noValidate onSubmit={submit} aria-busy={sending}>
       <h2 tabIndex={-1} ref={formTitle}>Escríbenos</h2>
-      <p className="form-hint">Formulario de demostración. Todos los campos son obligatorios.</p>
+      <p className="form-hint">Todos los campos son obligatorios.</p>
+      <FormError message={formError} />
       <div className="form-grid">
         <Field name="nombre" label="Nombre completo" error={errors.nombre}>
           <input id="nombre" name="nombre" autoComplete="name" maxLength={120} required {...errorProps('nombre', errors)} />
@@ -242,7 +318,9 @@ export function ContactForm() {
           </Field>
         </div>
       </div>
-      <button className="button primary form-submit" type="submit">Simular envío <ArrowRight size={18} aria-hidden="true" /></button>
+      <button className="button primary form-submit" type="submit" disabled={sending}>
+        {sending ? 'Enviando…' : 'Enviar mensaje'} <ArrowRight size={18} aria-hidden="true" />
+      </button>
     </form>
   )
 }
@@ -251,7 +329,7 @@ export function BookingNote() {
   return (
     <aside className="form-aside">
       <h2>Antes de reservar</h2>
-      <p>Esta reserva es una demostración. Los datos del formulario se usan solo durante la sesión y no se envían, guardan ni cobran.</p>
+      <p>Al enviar el formulario revisamos la disponibilidad y confirmamos tu reserva al momento, con un código para consultarla. No se solicita ningún pago en línea.</p>
       <a className="text-link" href={path('habitaciones/')}>Explorar habitaciones <ArrowRight size={16} aria-hidden="true" /></a>
     </aside>
   )

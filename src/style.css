@@ -1085,3 +1085,44 @@ main:focus {
     transition: none;
   }
 }
+.form-error {
+  color: var(--error);
+  background: var(--paper-light);
+  border-left: 3px solid var(--error);
+  padding: .65rem .8rem;
+  margin-bottom: 1.15rem;
+  font-size: .88rem;
+  font-weight: 700;
+}
+.stay-quote {
+  color: var(--muted);
+  font-size: .9rem;
+  margin-top: -.35rem;
+}
+.stay-quote strong {
+  color: var(--ink);
+}
+.booking-code strong {
+  font-size: 1.15rem;
+  letter-spacing: .04em;
+}
+.booking-total {
+  display: grid;
+  gap: .3rem;
+  max-width: 20rem;
+  margin-top: .9rem;
+  padding-top: .7rem;
+  border-top: 1px solid var(--rule);
+}
+.booking-total div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.booking-total div:last-child {
+  font-weight: 800;
+}
+.form-submit:disabled {
+  opacity: .7;
+  cursor: progress;
+}

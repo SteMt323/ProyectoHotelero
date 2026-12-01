@@ -1,3 +1,5 @@
+import { API_URL } from './api'
+
 export type Room = {
   id: string
   name: string
@@ -123,10 +125,19 @@ function isContent(value: unknown): value is Content {
     Array.isArray(value.offers) && value.offers.every(validOffer)
 }
 
-export async function loadContent(): Promise<Content> {
-  const response = await fetch(path('contenido.json'), { cache: 'no-cache' })
+async function fetchContent(url: string, init?: RequestInit): Promise<Content> {
+  const response = await fetch(url, init)
   if (!response.ok) throw new Error('Error al cargar el contenido')
   const value: unknown = await response.json()
   if (!isContent(value)) throw new Error('El contenido del hotel no es válido')
   return value
+}
+
+// El contenido viene de la API; si no responde, se usa la copia estática del sitio.
+export async function loadContent(): Promise<Content> {
+  try {
+    return await fetchContent(API_URL + '/api/contenido', { signal: AbortSignal.timeout(5000) })
+  } catch {
+    return fetchContent(path('contenido.json'), { cache: 'no-cache' })
+  }
 }
