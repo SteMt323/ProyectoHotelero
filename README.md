@@ -13,6 +13,10 @@ Necesitas Node.js 20.19 o 22.12 en adelante y npm.
 
 La entrega estática es la carpeta `dist/` completa. La compilación predeterminada usa la raíz del sitio. Si más adelante se aloja bajo un prefijo conocido, como `/hotel/`, se puede compilar con `npm run build -- --base=/hotel/`. Conserva ese prefijo al servir los archivos. El documento 404 usa la misma base para sus recursos y el enlace de inicio.
 
+## GitHub Pages
+
+El sitio público está en [stemt323.github.io/ProyectoHotelero](https://stemt323.github.io/ProyectoHotelero/). Cada envío de cambios a `main` ejecuta `npm ci`, comprueba TypeScript y compila con la base `/ProyectoHotelero/`. GitHub Actions publica el contenido de `dist/`, incluido `404.html`. Para actualizar el catálogo publicado, edita `public/contenido.json` y sube el cambio a `main`.
+
 ## Estructura
 
 - `src/components/` contiene la navegación, el pie, los formularios y los elementos reutilizables.
