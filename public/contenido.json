@@ -1,0 +1,156 @@
+{
+  "hotel": {
+    "name": "Bruma del Pacífico",
+    "location": "San Juan del Sur, Nicaragua",
+    "address": "Lomas de la bahía, San Juan del Sur, Rivas, Nicaragua",
+    "hours": "Todos los días, de 7:00 a. m. a 9:00 p. m.",
+    "email": "hola@brumadelpacifico.example",
+    "phone": "+505 0000 0000",
+    "socials": [
+      {
+        "name": "Instagram",
+        "url": "https://www.instagram.com/"
+      },
+      {
+        "name": "Facebook",
+        "url": "https://www.facebook.com/"
+      }
+    ]
+  },
+  "rooms": [
+    {
+      "id": "jardin",
+      "name": "Habitación Jardín",
+      "category": "Clásica",
+      "description": "Una habitación fresca y tranquila entre los árboles del jardín.",
+      "detail": "La luz de la mañana se filtra entre las hojas y llega hasta el balcón. Una cama king, fibras tejidas y una pequeña zona de lectura hacen de esta habitación una buena base para explorar la costa.",
+      "guests": 2,
+      "price": 125,
+      "area": 28,
+      "bed": "1 cama king",
+      "image": "habitacion-jardin.webp",
+      "imageAlt": "Cama con ropa blanca y balcón frente al jardín tropical",
+      "amenities": [
+        "Balcón privado",
+        "Aire acondicionado",
+        "Wi-Fi",
+        "Ducha de lluvia",
+        "Cafetera"
+      ]
+    },
+    {
+      "id": "suite-terraza",
+      "name": "Suite Terraza",
+      "category": "Vista al mar",
+      "description": "Una terraza privada para empezar el día con la bahía a tus pies.",
+      "detail": "Abre las puertas, sirve un café y mira cómo cambia la luz sobre el Pacífico. La suite tiene cama king, un sofá cama y una terraza amueblada para alargar las tardes.",
+      "guests": 3,
+      "price": 175,
+      "area": 38,
+      "bed": "1 cama king y sofá cama",
+      "image": "suite-terraza.webp",
+      "imageAlt": "Suite con cama king y terraza abierta al océano Pacífico",
+      "amenities": [
+        "Terraza privada",
+        "Vista al mar",
+        "Aire acondicionado",
+        "Wi-Fi",
+        "Ducha de lluvia",
+        "Cafetera"
+      ]
+    },
+    {
+      "id": "suite-bruma",
+      "name": "Suite Bruma",
+      "category": "Suite principal",
+      "description": "Más espacio para quedarse, con una sala abierta al verde de la costa.",
+      "detail": "La suite reúne un dormitorio con cama king, una sala para compartir y una terraza donde el jardín se abre hacia el mar. Sus materiales cálidos y la sombra natural invitan a pasar tiempo dentro y fuera.",
+      "guests": 4,
+      "price": 235,
+      "area": 54,
+      "bed": "1 cama king y sofá cama doble",
+      "image": "suite-bruma.webp",
+      "imageAlt": "Suite amplia con sala, fibras naturales y terraza rodeada de vegetación",
+      "amenities": [
+        "Sala privada",
+        "Terraza privada",
+        "Vista al mar",
+        "Aire acondicionado",
+        "Wi-Fi",
+        "Minibar",
+        "Cafetera"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "piscina",
+      "name": "Piscina al aire libre",
+      "description": "Un baño con vista a la bahía y tumbonas a la sombra de las palmeras.",
+      "detail": "Abierta todos los días de 8:00 a. m. a 7:00 p. m. Hay toallas disponibles en recepción.",
+      "image": "piscina.webp",
+      "imageAlt": "Piscina infinita con tumbonas y vegetación frente al Pacífico"
+    },
+    {
+      "id": "restaurante",
+      "name": "Mesa de costa",
+      "description": "Cocina de temporada con productos de la región, servida en nuestra terraza.",
+      "detail": "Desayuno de 7:00 a 10:30 a. m. y cena de 6:00 a 9:00 p. m.",
+      "image": "restaurante.webp",
+      "imageAlt": "Restaurante abierto con mesa puesta y luz cálida de la tarde"
+    },
+    {
+      "id": "experiencias",
+      "name": "La costa de cerca",
+      "description": "Caminatas a miradores, recorridos por la bahía y salidas hacia las playas del sur.",
+      "detail": "Consulta en recepción las actividades recreativas y los recorridos previstos para cada día.",
+      "image": "costa.webp",
+      "imageAlt": "Playa del Pacífico vista desde un mirador con vegetación tropical"
+    },
+    {
+      "id": "wifi",
+      "name": "Wi-Fi",
+      "description": "Conexión incluida en habitaciones y áreas comunes."
+    },
+    {
+      "id": "estacionamiento",
+      "name": "Estacionamiento",
+      "description": "Espacios de cortesía dentro del establecimiento."
+    },
+    {
+      "id": "habitacion",
+      "name": "Servicio a la habitación",
+      "description": "Pedidos de la carta y bebidas de 7:00 a. m. a 9:00 p. m."
+    }
+  ],
+  "offers": [
+    {
+      "id": "escapada-pacifico",
+      "name": "Escapada al Pacífico",
+      "tag": "10 % en tu estancia",
+      "description": "Dos noches frente a la bahía, con desayuno para dos y tiempo para descubrir la costa.",
+      "conditions": [
+        "Mínimo de dos noches consecutivas en la Suite Terraza.",
+        "Para dos huéspedes. No acumulable con otras ofertas.",
+        "Vigente todo el año, excepto Semana Santa y del 24 de diciembre al 2 de enero."
+      ],
+      "roomId": "suite-terraza",
+      "image": "costa.webp",
+      "imageAlt": "Oleaje suave en una playa rodeada de colinas verdes"
+    },
+    {
+      "id": "tres-noches",
+      "name": "La tercera noche, con calma",
+      "tag": "20 % en la tercera noche",
+      "description": "Alarga la estancia con una noche adicional y una tarde libre junto a la piscina.",
+      "conditions": [
+        "Mínimo de tres noches en la Habitación Jardín.",
+        "El descuento se aplica únicamente a la tercera noche. No acumulable.",
+        "Vigente de domingo a jueves, excepto fines de semana festivos."
+      ],
+      "roomId": "jardin",
+      "image": "piscina.webp",
+      "imageAlt": "Piscina del hotel rodeada de palmeras y tumbonas"
+    }
+  ]
+}
